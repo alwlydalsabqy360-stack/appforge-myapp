@@ -149,6 +149,13 @@
             background: rgba(56, 189, 248, 0.15);
             color: var(--aqua);
         }
+        .delete-btn {
+            color: #ef4444;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            font-size: 18px;
+        }
     </style>
 </head>
 <body>
@@ -211,16 +218,18 @@
             list.innerHTML = '';
             const filtered = currentCat === 'الكل' ? tasks : tasks.filter(t => t.cat === currentCat);
             
-            filtered.forEach(t => {
+            filtered.forEach(task => {
                 const div = document.createElement('div');
-                div.className = `task ${t.done ? 'done' : ''}`;
-                div.onclick = () => toggleTask(t.id);
+                div.className = `task ${task.done ? 'done' : ''}`;
                 div.innerHTML = `
-                    <div>
-                        <div class="title">${t.title}</div>
-                        <div style="font-size:10px;color:var(--aqua);margin-top:4px;">${t.cat}</div>
+                    <div style="display:flex; align-items:center; gap:12px;" onclick="toggleTask(${task.id})">
+                        <input type="checkbox" ${task.done ? 'checked' : ''} style="accent-color:var(--green);">
+                        <div>
+                            <div class="title">${task.title}</div>
+                            <div style="font-size:10px; color:var(--aqua); margin-top:4px;">${task.cat}</div>
+                        </div>
                     </div>
-                    <div style="color:red;" onclick="event.stopPropagation();deleteTask(${t.id})">🗑</div>
+                    <button class="delete-btn" onclick="deleteTask(${task.id})">×</button>
                 `;
                 list.appendChild(div);
             });
@@ -229,19 +238,24 @@
         function addTask() {
             const input = document.getElementById('taskInput');
             if (!input.value.trim()) return;
-            tasks.unshift({ id: Date.now(), title: input.value, cat: 'العمل', done: false });
+            tasks.unshift({
+                id: Date.now(),
+                title: input.value,
+                cat: currentCat === 'الكل' ? 'العمل' : currentCat,
+                done: false
+            });
             input.value = '';
             render();
         }
 
         function toggleTask(id) {
-            const t = tasks.find(x => x.id === id);
-            if (t) t.done = !t.done;
+            const task = tasks.find(t => t.id === id);
+            if (task) task.done = !task.done;
             render();
         }
 
         function deleteTask(id) {
-            tasks = tasks.filter(x => x.id !== id);
+            tasks = tasks.filter(t => t.id !== id);
             render();
         }
 
@@ -265,7 +279,7 @@
                         seconds--;
                         const m = Math.floor(seconds / 60);
                         const s = seconds % 60;
-                        document.getElementById('timerText').innerText = `${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}`;
+                        document.getElementById('timerText').innerText = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
                     } else {
                         clearInterval(timerId);
                         timerId = null;
@@ -274,12 +288,6 @@
                 }, 1000);
             }
         }
-
-        String.prototype.padLeft = function(len, char) {
-            let s = this;
-            while (s.length < len) s = char + s;
-            return s;
-        };
 
         render();
     </script>
