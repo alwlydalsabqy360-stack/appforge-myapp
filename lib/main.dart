@@ -28,7 +28,8 @@ class TaskMasterProApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(      title: 'إنجاز المهام الاحترافي',
+    return MaterialApp(
+      title: 'إنجاز المهام الاحترافي',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
@@ -130,6 +131,12 @@ class _TaskMasterHomeScreenState extends State<TaskMasterHomeScreen> {
     });
   }
 
+  void _deleteTask(String id) {
+    setState(() {
+      _tasks.removeWhere((task) => task.id == id);
+    });
+  }
+
   void _showAddTaskSheet() {
     final controller = TextEditingController();
     String category = 'العمل';
@@ -159,7 +166,7 @@ class _TaskMasterHomeScreenState extends State<TaskMasterHomeScreen> {
                   children: [
                     const Text(
                       'إضافة مهمة جديدة',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
                     ),
                     const SizedBox(height: 14),
                     TextField(
@@ -232,44 +239,60 @@ class _TaskMasterHomeScreenState extends State<TaskMasterHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final filteredTasks = _selectedCategory == 'الكل' 
-        ? _tasks 
+    final filteredTasks = _selectedCategory == 'الكل'
+        ? _tasks
         : _tasks.where((t) => t.category == _selectedCategory).toList();
 
-    final completedCount = _tasks.where((t) => t.completed).length;
-    final progress = _tasks.isEmpty ? 0.0 : completedCount / _tasks.length;
+    final doneCount = _tasks.where((t) => t.completed).length;
+    final totalCount = _tasks.length;
+    final percent = totalCount == 0 ? 0 : (doneCount / totalCount * 100).toInt();
 
     return Scaffold(
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 20),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('إنجاز المهام الاحترافي', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-                      Text('نظام إنجاز المهام وبومودورو • v2.4.0', style: TextStyle(color: Colors.grey[500], fontSize: 12)),
+                      const Text(
+                        'إنجاز المهام الاحترافي',
+                        style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+                      ),
+                      Text(
+                        'نظام إنجاز المهام وبومودورو • v2.4.0',
+                        style: TextStyle(color: Colors.grey[500], fontSize: 12),
+                      ),
                     ],
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(color: Colors.blue.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
-                    child: const Text('Task Master Pro', style: TextStyle(color: Colors.blue, fontSize: 10, fontWeight: FontWeight.bold)),
-                  )
+                    decoration: BoxDecoration(
+                      color: Colors.lightBlue.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Text(
+                      'Task Master Pro',
+                      style: TextStyle(color: Colors.lightBlue, fontSize: 10, fontWeight: FontWeight.bold),
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 24),
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(colors: [Color(0xFF161926), Color(0xFF101119)]),
-                  borderRadius: BorderRadius.circular(22),
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF161926), Color(0xFF101119)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(24),
                   border: Border.all(color: const Color(0xFF252736)),
                 ),
                 child: Column(
@@ -280,9 +303,10 @@ class _TaskMasterHomeScreenState extends State<TaskMasterHomeScreen> {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('معدل الإنجاز اليومي', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                            Text('${(progress * 100).toInt()}% مكتمل', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
-                            Text('أنجزت $completedCount من ${_tasks.length} مهام اليوم', style: const TextStyle(color: Colors.blue, fontSize: 12)),
+                            Text('معدل الإنجاز اليومي', style: TextStyle(color: Colors.grey[400], fontSize: 12)),
+                            const SizedBox(height: 4),
+                            Text('$percent% مكتمل', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                            Text('أنجزت $doneCount من $totalCount مهام اليوم', style: const TextStyle(color: Color(0xFF38BDF8), fontSize: 12)),
                           ],
                         ),
                         Stack(
@@ -291,18 +315,21 @@ class _TaskMasterHomeScreenState extends State<TaskMasterHomeScreen> {
                             SizedBox(
                               width: 60, height: 60,
                               child: CircularProgressIndicator(
-                                value: progress,
+                                value: totalCount == 0 ? 0 : doneCount / totalCount,
                                 strokeWidth: 6,
-                                color: Colors.greenAccent,
                                 backgroundColor: Colors.white10,
+                                color: const Color(0xFF10B981),
                               ),
                             ),
-                            Text('$completedCount/${_tasks.length}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                            Text('$doneCount/$totalCount', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                           ],
-                        )
+                        ),
                       ],
                     ),
-                    const Divider(height: 30, color: Colors.white10),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 16),
+                      child: Divider(color: Color(0xFF232534)),
+                    ),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -310,28 +337,38 @@ class _TaskMasterHomeScreenState extends State<TaskMasterHomeScreen> {
                           children: [
                             const Icon(Icons.timer_outlined, color: Colors.amber, size: 20),
                             const SizedBox(width: 8),
-                            Text('مؤقت التركيز: ${_formatTime(_pomodoroSeconds)}', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.amber)),
+                            Text(
+                              'مؤقت التركيز: ${_formatTime(_pomodoroSeconds)}',
+                              style: const TextStyle(fontWeight: FontWeight.bold),
+                            ),
                           ],
                         ),
                         TextButton(
                           onPressed: _toggleTimer,
-                          style: TextButton.styleFrom(backgroundColor: Colors.white10, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
-                          child: Text(_timerRunning ? 'إيقاف' : 'بدء التركيز', style: const TextStyle(color: Colors.blue, fontSize: 12)),
-                        )
+                          style: TextButton.styleFrom(
+                            backgroundColor: const Color(0xFF1D2030),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: const BorderSide(color: Color(0xFF2E334B))),
+                          ),
+                          child: Text(_timerRunning ? 'إيقاف' : 'بدء التركيز', style: const TextStyle(color: Color(0xFF38BDF8))),
+                        ),
                       ],
-                    )
+                    ),
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 24),
               Row(
                 children: [
                   Expanded(
-                    child: InkWell(
+                    child: GestureDetector(
                       onTap: _showAddTaskSheet,
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                        decoration: BoxDecoration(color: const Color(0xFF12131A), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white10)),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF12131A),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: const Color(0xFF252736)),
+                        ),
                         child: const Text('أضف مهمة جديدة...', style: TextStyle(color: Colors.grey)),
                       ),
                     ),
@@ -340,8 +377,8 @@ class _TaskMasterHomeScreenState extends State<TaskMasterHomeScreen> {
                   IconButton.filled(
                     onPressed: _showAddTaskSheet,
                     icon: const Icon(Icons.add),
-                    style: IconButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                  )
+                    style: IconButton.styleFrom(backgroundColor: const Color(0xFFF4F1E8), foregroundColor: Colors.black),
+                  ),
                 ],
               ),
               const SizedBox(height: 16),
@@ -349,64 +386,77 @@ class _TaskMasterHomeScreenState extends State<TaskMasterHomeScreen> {
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: ['الكل', 'العمل', 'شخصي', 'عاجل'].map((cat) {
-                    final active = _selectedCategory == cat;
+                    final isSelected = _selectedCategory == cat;
                     return Padding(
                       padding: const EdgeInsets.only(left: 8),
                       child: ChoiceChip(
                         label: Text(cat),
-                        selected: active,
-                        onSelected: (_) => setState(() => _selectedCategory = cat),
-                        backgroundColor: Colors.transparent,
-                        selectedColor: Colors.white,
-                        labelStyle: TextStyle(color: active ? Colors.black : Colors.grey, fontWeight: active ? FontWeight.bold : FontWeight.normal),
+                        selected: isSelected,
+                        onSelected: (val) => setState(() => _selectedCategory = cat),
+                        backgroundColor: const Color(0xFF12131A),
+                        selectedColor: const Color(0xFFF4F1E8),
+                        labelStyle: TextStyle(color: isSelected ? Colors.black : Colors.grey),
                       ),
                     );
                   }).toList(),
                 ),
               ),
               const SizedBox(height: 16),
-              Expanded(
-                child: ListView.builder(
-                  itemCount: filteredTasks.length,
-                  itemBuilder: (ctx, i) {
-                    final task = filteredTasks[i];
-                    return Container(
-                      margin: const EdgeInsets.bottom(12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF12131A),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: task.completed ? Colors.green.withOpacity(0.3) : Colors.white10),
+              ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: filteredTasks.length,
+                itemBuilder: (context, index) {
+                  final task = filteredTasks[index];
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF12131A),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: task.completed ? const Color(0xFF10B981).withOpacity(0.3) : const Color(0xFF252736),
                       ),
-                      child: ListTile(
-                        onTap: () => _toggleTask(task.id),
-                        leading: Checkbox(
+                    ),
+                    child: Row(
+                      children: [
+                        Checkbox(
                           value: task.completed,
                           onChanged: (_) => _toggleTask(task.id),
-                          shape: const CircleBorder(),
+                          activeColor: const Color(0xFF10B981),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                         ),
-                        title: Text(
-                          task.title,
-                          style: TextStyle(
-                            decoration: task.completed ? TextDecoration.lineThrough : null,
-                            color: task.completed ? Colors.grey : Colors.white,
-                            fontSize: 14,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                task.title,
+                                style: TextStyle(
+                                  decoration: task.completed ? TextDecoration.lineThrough : null,
+                                  color: task.completed ? Colors.grey : Colors.white,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Row(
+                                children: [
+                                  Text(task.category, style: const TextStyle(fontSize: 10, color: Color(0xFF38BDF8))),
+                                  const SizedBox(width: 8),
+                                  Text(task.dueTime, style: TextStyle(fontSize: 10, color: Colors.grey[600])),
+                                ],
+                              ),
+                            ],
                           ),
                         ),
-                        subtitle: Row(
-                          children: [
-                            Text(task.category, style: const TextStyle(fontSize: 10, color: Colors.blue)),
-                            const SizedBox(width: 10),
-                            Text(task.dueTime, style: const TextStyle(fontSize: 10, color: Colors.grey)),
-                          ],
-                        ),
-                        trailing: IconButton(
+                        IconButton(
+                          onPressed: () => _deleteTask(task.id),
                           icon: const Icon(Icons.delete_outline, size: 20, color: Colors.redAccent),
-                          onPressed: () => setState(() => _tasks.removeWhere((t) => t.id == task.id)),
                         ),
-                      ),
-                    );
-                  },
-                ),
+                      ],
+                    ),
+                  );
+                },
               ),
             ],
           ),
