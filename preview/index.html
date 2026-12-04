@@ -216,20 +216,21 @@
             
             const list = document.getElementById('taskList');
             list.innerHTML = '';
+            
             const filtered = currentCat === 'الكل' ? tasks : tasks.filter(t => t.cat === currentCat);
             
             filtered.forEach(task => {
                 const div = document.createElement('div');
-                div.className = `task ${task.done ? 'done' : ''}`;
+                div.className = 'task' + (task.done ? ' done' : '');
                 div.innerHTML = `
-                    <div style="display:flex; align-items:center; gap:12px;" onclick="toggleTask(${task.id})">
+                    <div style="display:flex;align-items:center;gap:12px;" onclick="toggleTask(${task.id})">
                         <input type="checkbox" ${task.done ? 'checked' : ''} style="accent-color:var(--green);">
                         <div>
                             <div class="title">${task.title}</div>
-                            <div style="font-size:10px; color:var(--aqua); margin-top:4px;">${task.cat}</div>
+                            <div style="font-size:11px;color:#8E8B82;margin-top:4px;">${task.cat} • اليوم</div>
                         </div>
                     </div>
-                    <button class="delete-btn" onclick="deleteTask(${task.id})">×</button>
+                    <button class="delete-btn" onclick="event.stopPropagation(); deleteTask(${task.id})">×</button>
                 `;
                 list.appendChild(div);
             });
@@ -279,7 +280,7 @@
                         seconds--;
                         const m = Math.floor(seconds / 60);
                         const s = seconds % 60;
-                        document.getElementById('timerText').innerText = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+                        document.getElementById('timerText').innerText = `${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
                     } else {
                         clearInterval(timerId);
                         timerId = null;
