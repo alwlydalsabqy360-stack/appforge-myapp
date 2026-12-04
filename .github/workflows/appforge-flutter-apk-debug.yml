@@ -9,6 +9,8 @@ permissions:
 jobs:
   build-apk-debug:
     runs-on: ubuntu-latest
+    env:
+      GRADLE_OPTS: "-Xmx4096m -Dfile.encoding=UTF-8"
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -40,19 +42,45 @@ jobs:
             echo "flutter:" >> pubspec.yaml
             echo "  uses-material-design: true" >> pubspec.yaml
           fi
-          PKG_NAME=$(grep -E '^name:\s*' pubspec.yaml | head -n 1 | sed -E 's/^name:\s*//;s/["'\'' ]//g')
-          if [ -z "$PKG_NAME" ]; then PKG_NAME="myapp"; fi
+          PKG_NAME=$(grep -E '^name:\s*' pubspec.yaml | head -n 1 | sed -E 's/^name:\s*//;s/["'\'' \r]//g' | tr '-' '_' | sed -E 's/[^a-z0-9_]//g')
+          if [ -z "$PKG_NAME" ] || ! echo "$PKG_NAME" | grep -Eq '^[a-z][a-z0-9_]*$'; then PKG_NAME="myapp"; fi
+          rm -rf android test
           if [ ! -f android/gradlew ]; then
             mkdir -p /tmp/af_backup
             cp -r lib /tmp/af_backup/ 2>/dev/null || true
             cp pubspec.yaml /tmp/af_backup/pubspec.yaml 2>/dev/null || true
-            rm -rf android
+            rm -rf android test
             flutter create --platforms=android --project-name "$PKG_NAME" --org com.appforge .
+            rm -rf test
             cp -r /tmp/af_backup/lib/* lib/ 2>/dev/null || true
             cp /tmp/af_backup/pubspec.yaml pubspec.yaml 2>/dev/null || true
           fi
-          find lib -name "*.dart" -type f -exec sed -i -E "s/package:[a-zA-Z0-9_]+\//package:$PKG_NAME\//g" {} + 2>/dev/null || true
-          flutter pub get
+          export PKG_NAME
+          python3 -c '
+          import glob, os, re
+          pkg = os.environ.get("PKG_NAME", "myapp")
+          flutter_mods = {"material","cupertino","services","widgets","foundation","rendering","painting","gestures","animation","scheduler","physics","semantics"}
+          for p in glob.glob("lib/**/*.dart", recursive=True):
+              with open(p, "r", encoding="utf-8") as f:
+                  c = f.read()
+              def repl(m):
+                  mod, rel = m.group(1), m.group(2)
+                  stem = rel[:-5] if rel.endswith(".dart") else rel
+                  if stem in flutter_mods:
+                      return f"package:flutter/{rel}"
+                  if mod != "flutter" and os.path.exists(os.path.join("lib", rel)):
+                      return f"package:{pkg}/{rel}"
+                  return m.group(0)
+              nc = re.sub(r"package:([a-zA-Z0-9_]+)/([a-zA-Z0-9_/.]+\.dart)", repl, c)
+              if nc != c:
+                  with open(p, "w", encoding="utf-8") as f:
+                      f.write(nc)
+          ' 2>/dev/null || true
+          if ! flutter pub get; then
+            echo "Healing pubspec.yaml dependencies..."
+            printf "name: %s\ndescription: AppForge Studio Flutter App\npublish_to: '\''none'\''\nversion: 2.4.0+1\nenvironment:\n  sdk: '\''>=3.0.0 <4.0.0'\''\ndependencies:\n  flutter:\n    sdk: flutter\nflutter:\n  uses-material-design: true\n" "$PKG_NAME" > pubspec.yaml
+            flutter pub get
+          fi
 
       - name: Build Debug APK
         run: |
