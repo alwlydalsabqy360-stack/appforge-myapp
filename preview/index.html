@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>إنجاز المهام الاحترافي</title>
+  <style>
+    :root { --bg: #09090D; --card: #13141C; --border: #252736; --cream: #F4F1E8; --aqua: #38BDF8; --green: #10B981; --amber: #F59E0B; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--cream); padding: 18px; }
+    .hero { background: linear-gradient(145deg, #161926, #101119); border: 1px solid var(--border); border-radius: 22px; padding: 18px; margin-bottom: 16px; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .ring { width: 64px; height: 64px; border-radius: 50%; border: 5px solid var(--green); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; }
+    .pomo { margin-top: 14px; padding-top: 12px; border-top: 1px solid #232534; display: flex; justify-content: space-between; align-items: center; }
+    .btn { background: var(--cream); color: #09090D; border: none; border-radius: 12px; padding: 9px 14px; font-weight: 700; cursor: pointer; }
+    .btn-sub { background: #1D2030; color: var(--aqua); border: 1px solid #2E334B; border-radius: 10px; padding: 6px 12px; font-weight: 600; cursor: pointer; }
+    .chips { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 14px; padding-bottom: 4px; }
+    .chip { padding: 7px 14px; border-radius: 999px; background: var(--card); border: 1px solid var(--border); color: #B5B2A8; cursor: pointer; font-size: 13px; white-space: nowrap; }
+    .chip.active { background: var(--cream); color: #09090D; font-weight: 700; }
+    .add-box { display: flex; gap: 8px; margin-bottom: 16px; }
+    .add-box input { flex: 1; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 11px 14px; color: var(--cream); }
+    .task { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: 0.15s; }
+    .task.done { border-color: rgba(16, 185, 129, 0.45); opacity: 0.78; }
+    .task.done .title { text-decoration: line-through; color: #8E8B82; }
+    .badge { font-size: 11px; padding: 3px 8px; border-radius: 6px; background: rgba(56, 189, 248, 0.15); color: var(--aqua); }
+  </style>
+</head>
+<body>
+  <div class="row" style="margin-bottom: 14px;">
+    <div>
+      <h2 style="margin:0;font-size:19px;">إنجاز المهام الاحترافي</h2>
+      <small style="color:#8E8B82;">نظام إنجاز المهام وبومودورو الاحترافي • v2.4.0</small>
+    </div>
+    <span class="badge">Task Master Pro</span>
+  </div>
+  <div class="hero">
+    <div class="row">
+      <div>
+        <div style="font-size:12px;color:#A6A39B;">معدل الإنجاز اليومي</div>
+        <div id="pctText" style="font-size:26px;font-weight:800;margin:4px 0;">50% مكتمل</div>
+        <div id="countText" style="font-size:12px;color:var(--aqua);">أنجزت 2 من 4 مهام اليوم</div>
+      </div>
+      <div class="ring" id="ringText">2/4</div>
+    </div>
+    <div class="pomo">
+      <div>⏱ مؤقت التركيز: <strong id="timerText" style="color:var(--amber);">25:00</strong></div>
+      <button class="btn-sub" onclick="toggleTimer()" id="timerBtn">بدء التركيز</button>
+    </div>
+  </div>
+  <div class="add-box">
+    <input id="taskInput" placeholder="أضف مهمة جديدة..." />
+    <button class="btn" onclick="addTask()">+ إضافة</button>
+  </div>
+  <div class="chips" id="chipBar">
+    <span class="chip active" onclick="filterCat('الكل', this)">الكل</span>
+    <span class="chip" onclick="filterCat('العمل', this)">العمل</span>
+    <span class="chip" onclick="filterCat('شخصي', this)">شخصي</span>
+    <span class="chip" onclick="filterCat('عاجل', this)">عاجل</span>
+  </div>
+  <div id="taskList"></div>
+  <script>
+    let currentCat = 'الكل';
+    let seconds = 25 * 60;
+    let timerId = null;
+    let tasks = [
+      { id: 1, title: 'مراجعة التصميم النهائي لواجهة التطبيق', cat: 'العمل', priority: 'عاجل', done: true },
+      { id: 2, title: 'إطلاق بناء APK السحابي للإصدار الجديد', cat: 'عاجل', priority: 'عاجل', done: true },
+      { id: 3, title: 'تجهيز عرض المشروع للعميل الساعة 4:00', cat: 'العمل', priority: 'مهم', done: false },
+      { id: 4, title: 'جلسة قراءة هندسة البرمجيات (20 صفحة)', cat: 'شخصي', priority: 'عادي', done: false }
+    ];
+    function render() {
+      const doneCount = tasks.filter(t => t.done).length;
+      const pct = tasks.length ? Math.round((doneCount / tasks.length) * 100) : 0;
+      document.getElementById('pctText').innerText = pct + '% مكتمل';
+      document.getElementById('countText').innerText = 'أنجزت ' + doneCount + ' من ' + tasks.length + ' مهام اليوم';
+      document.getElementById('ringText').innerText = doneCount + '/' + tasks.length;
+      const list = document.getElementById('taskList');
+      const filtered = currentCat === 'الكل' ? tasks : tasks.filter(t => t.cat === currentCat || t.priority === currentCat);
+      list.innerHTML = filtered.map(t => `
+        <div class="task ${t.done ? 'done' : ''}" onclick="toggleTask(${t.id})">
+          <div>
+            <div class="title" style="font-weight:700;margin-bottom:4px;">${t.done ? '✓ ' : '○ '}${t.title}</div>
+            <span class="badge">${t.cat} • ${t.priority}</span>
+          </div>
+          <button class="btn-sub" onclick="event.stopPropagation();removeTask(${t.id})">حذف</button>
+        </div>
+      `).join('');
+    }
+    function toggleTask(id) { tasks = tasks.map(t => t.id === id ? {...t, done: !t.done} : t); render(); }
+    function removeTask(id) { tasks = tasks.filter(t => t.id !== id); render(); }
+    function addTask() {
+      const inp = document.getElementById('taskInput');
+      if (!inp.value.trim()) return;
+      tasks.unshift({ id: Date.now(), title: inp.value.trim(), cat: currentCat === 'الكل' ? 'العمل' : currentCat, priority: 'عاجل', done: false });
+      inp.value = '';
+      render();
+    }
+    function filterCat(cat, el) {
+      currentCat = cat;
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+      render();
+    }
+    function toggleTimer() {
+      const btn = document.getElementById('timerBtn');
+      if (timerId) { clearInterval(timerId); timerId = null; btn.innerText = 'بدء التركيز'; }
+      else {
+        btn.innerText = 'إيقاف مؤقت';
+        timerId = setInterval(() => {
+          if (seconds > 0) seconds--;
+          const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+          const s = String(seconds % 60).padStart(2, '0');
+          document.getElementById('timerText').innerText = m + ':' + s;
+        }, 1000);
+      }
+    }
+    render();
+  </script>
+</body>
+</html>
